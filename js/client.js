@@ -67,6 +67,39 @@
     document.documentElement.style.fontSize = Math.max(10, Math.min(cw, ch) / 34) + 'px';
   }
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+
+  // Android/微信 打开时尽量直接锁横屏：Screen Orientation API +（触摸设备第一次点按）全屏后锁定
+  const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+  function lockLandscape() {
+    try {
+      if (screen.orientation && typeof screen.orientation.lock === 'function') {
+        const p = screen.orientation.lock('landscape');
+        if (p && p.catch) p.catch(() => {});
+      }
+    } catch (e) {}
+  }
+  let landscapeTried = false;
+  function enterLandscape() {
+    if (landscapeTried) return;
+    landscapeTried = true;
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+    if (req) {
+      try {
+        const p = req.call(el);
+        if (p && p.then) p.then(lockLandscape).catch(lockLandscape); else lockLandscape();
+      } catch (e) { lockLandscape(); }
+    } else lockLandscape();
+  }
+  if (isTouchDevice) {
+    lockLandscape(); // 部分安卓浏览器/独立 PWA 可直接成功
+    window.addEventListener('pointerdown', enterLandscape, { capture: true, passive: true });
+    window.addEventListener('touchend', enterLandscape, { capture: true, passive: true });
+  }
+  if (screen.orientation && screen.orientation.addEventListener) {
+    screen.orientation.addEventListener('change', () => setTimeout(resize, 150));
+  }
 
   // ---------- state ----------
   let mode = 'title';           // title | select | net | play
