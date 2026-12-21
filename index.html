@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>格斗之王 · 宿舍瓦之夜</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#0b0714; font-family:"PingFang SC","Microsoft YaHei",sans-serif; color:#fff; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  #wrap { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); }
+  canvas { display:block; image-rendering:pixelated; background:#000; }
+  .screen { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:1.1em; background:rgba(8,5,18,.86); z-index:20; padding:1em; text-align:center; }
+  .screen.show { display:flex; }
+  h1 { font-size:2.2em; letter-spacing:.12em; color:#ffd23f; text-shadow:0 0 18px rgba(255,180,60,.6),0 3px 0 #7a3; }
+  h2 { font-size:1.5em; color:#ffd23f; letter-spacing:.1em; }
+  .sub { color:#cbb8ff; font-size:.95em; line-height:1.7; }
+  .btn { cursor:pointer; border:2px solid #ffd23f; background:linear-gradient(180deg,#3a2a55,#241a3a); color:#ffe9a8; font-size:1.05em; padding:.6em 1.6em; border-radius:.6em; letter-spacing:.08em; box-shadow:0 4px 0 #17102a; }
+  .btn:active { transform:translateY(2px); box-shadow:0 2px 0 #17102a; }
+  .btn.small { font-size:.9em; padding:.45em 1.1em; }
+  .btn.ghost { border-color:#8f7bb8; color:#d9c9ff; }
+  .row { display:flex; gap:.8em; flex-wrap:wrap; justify-content:center; }
+  .cards { display:flex; gap:1em; flex-wrap:wrap; justify-content:center; }
+  .card { cursor:pointer; width:9.5em; border:2px solid #5b4a86; border-radius:.8em; background:#1b1330; padding:.7em .5em; display:flex; flex-direction:column; align-items:center; gap:.4em; }
+  .card.sel { border-color:#ffd23f; box-shadow:0 0 16px rgba(255,210,63,.5); }
+  .card img { width:6.4em; height:6.4em; object-fit:cover; border-radius:.5em; image-rendering:auto; }
+  .card .nm { font-size:1.1em; color:#ffe9a8; }
+  .card .sp { font-size:.78em; color:#9fe8ff; }
+  input[type=text] { font-size:1.2em; padding:.5em .8em; border-radius:.5em; border:2px solid #8f7bb8; background:#120b22; color:#fff; text-align:center; letter-spacing:.2em; width:9em; text-transform:uppercase; -webkit-user-select:text; user-select:text; }
+  .netbox { background:#170f2b; border:2px solid #5b4a86; border-radius:.8em; padding:1em 1.4em; display:flex; flex-direction:column; gap:.5em; align-items:center; }
+  .netbox .ip { font-size:1.25em; color:#7dff8a; letter-spacing:.06em; user-select:text; }
+  .netbox .room { font-size:2em; color:#ffd23f; letter-spacing:.3em; }
+  #touch { position:absolute; inset:0; display:none; z-index:15; pointer-events:none; touch-action:none; }
+  #touch.show { display:block; }
+  .tbtn { position:absolute; pointer-events:auto; width:4em; height:4em; border-radius:50%; border:2px solid rgba(255,255,255,.5); background:rgba(255,255,255,.14); color:#fff; font-size:1em; display:flex; align-items:center; justify-content:center; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; }
+  .tbtn:active,.tbtn.on { background:rgba(255,210,63,.5); }
+  #t-light{right:9.8em;bottom:1.4em;} #t-block{right:5.6em;bottom:3.8em; border-color:rgba(180,225,255,.75);} #t-special{right:1.2em;bottom:1.4em; border-color:#ffd23f; color:#ffe9a8;}
+  #t-super{right:1.2em;bottom:5.8em; border-color:#7dff8a; color:#d9ffe0;}
+  .tbtn.def { background-image:url('assets/ui/shield.png'); background-size:78%; background-repeat:no-repeat; background-position:center; color:transparent; }
+  #t-joy { position:absolute; left:1.2em; bottom:1.2em; width:8.6em; height:8.6em; border-radius:50%; border:2px solid rgba(255,255,255,.38); background:radial-gradient(circle at 50% 45%, rgba(255,255,255,.16), rgba(255,255,255,.04) 62%, rgba(255,255,255,.02)); box-shadow: inset 0 0 18px rgba(0,0,0,.35); pointer-events:auto; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  #t-joy.on { border-color:rgba(255,210,63,.7); }
+  #t-joy-knob { position:absolute; left:50%; top:50%; width:3.6em; height:3.6em; margin:-1.8em 0 0 -1.8em; border-radius:50%; background:rgba(255,210,63,.62); border:2px solid rgba(255,255,255,.82); box-shadow:0 2px 8px rgba(0,0,0,.45); pointer-events:none; }
+  #code-modal { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(4,2,10,.74); z-index:40; touch-action:manipulation; }
+  #code-modal.show { display:flex; }
+  .codebox { background:#170f2b; border:2px solid #ffd23f; border-radius:.8em; padding:1.1em 1.4em; display:flex; flex-direction:column; gap:.6em; align-items:center; text-align:center; max-width:90%; }
+  #btn-code { position:absolute; top:.8em; right:.8em; z-index:3; }
+  #endbar { position:absolute; left:0; right:0; bottom:1.2em; display:none; justify-content:center; gap:.8em; z-index:18; }
+  #endbar.show { display:flex; }
+  #hint { position:absolute; top:.4em; left:0; right:0; text-align:center; font-size:.72em; color:rgba(255,255,255,.55); z-index:14; pointer-events:none; }
+  #screen-title { background: linear-gradient(180deg, rgba(8,5,18,.78) 0%, rgba(8,5,18,.16) 28%, rgba(8,5,18,.22) 58%, rgba(8,5,18,.92) 100%), url('assets/ui/cover.jpg') center/cover no-repeat; justify-content: space-between; padding: 1.5em 1em 1em; }
+  .title-top, .title-bottom { display:flex; flex-direction:column; align-items:center; gap:.55em; }
+  #screen-story { background: linear-gradient(180deg, rgba(8,5,18,.35), rgba(8,5,18,.12) 38%, rgba(8,5,18,.94) 100%), url('assets/ui/cover.jpg') center/cover no-repeat; justify-content: flex-end; align-items: stretch; padding: 0; gap: 0; }
+  .story-chapter { position:absolute; top:.8em; left:1em; font-size:1.05em; color:#ffd23f; letter-spacing:.08em; text-shadow:0 2px 6px #000; }
+  .story-box { margin: 1em; padding: .9em 1.2em; background: rgba(8,5,18,.84); border: 2px solid rgba(255,210,63,.55); border-radius: .8em; text-align:left; display:flex; flex-direction:column; gap:.45em; box-shadow: 0 8px 30px rgba(0,0,0,.6); }
+  .story-speaker { font-size:1.05em; color:#ffd23f; font-weight:bold; letter-spacing:.08em; }
+  .story-text { font-size:1.3em; line-height:1.45; color:#fff; min-height:1.45em; }
+  .story-box .btn { align-self:flex-end; }
+  #screen-victory { background:#000; padding:0; }
+  #victory-card { position:absolute; inset:0; background-position:center; background-size:contain; background-repeat:no-repeat; background-color:#000; }
+  #victory-actions { position:absolute; top:.6em; right:.6em; z-index:2; background:rgba(0,0,0,.5); border-radius:.6em; padding:.35em; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv" width="960" height="540"></canvas>
+
+  <div id="screen-title" class="screen show">
+    <button class="btn ghost small" id="btn-code">兑换码</button>
+    <div class="title-top">
+      <h1>格斗之王</h1>
+      <div class="sub">宿舍风云 · 瓦之夜<br>奶娃 · 豪韩 · 牛子 · 公主 四人对决</div>
+    </div>
+    <div class="title-bottom">
+      <div class="row">
+        <button class="btn" id="btn-story">剧情模式</button>
+        <button class="btn" id="btn-cpu">人机对决</button>
+        <button class="btn ghost" id="btn-lan">局域网对战</button>
+        <button class="btn ghost" id="btn-local">本机双人</button>
+      </div>
+      <div class="sub" style="font-size:.78em">剧情：豪韩的宿舍瓦之夜（3 场战斗）· 人机 · 局域网 · 本机双人</div>
+    </div>
+  </div>
+
+  <div id="screen-story" class="screen">
+    <div class="story-chapter" id="story-chapter">宿舍风云 · 瓦之夜</div>
+    <div class="story-box">
+      <div class="story-speaker" id="story-speaker"></div>
+      <div class="story-text" id="story-text"></div>
+      <button class="btn small" id="btn-story-next">继续 ▸</button>
+    </div>
+  </div>
+
+  <div id="screen-victory" class="screen">
+    <div id="victory-card"></div>
+    <div class="row" id="victory-actions">
+      <button class="btn small" id="btn-victory-continue">继续</button>
+      <button class="btn small" id="btn-victory-rematch">再战一局</button>
+      <button class="btn ghost small" id="btn-victory-home">回标题</button>
+    </div>
+  </div>
+
+  <div id="screen-select" class="screen">
+    <h2 id="select-title">选择角色</h2>
+    <div class="cards" id="char-cards"></div>
+    <div class="row">
+      <button class="btn" id="btn-select-ok">确认</button>
+      <button class="btn ghost small" id="btn-select-back">返回</button>
+    </div>
+  </div>
+
+  <div id="screen-net" class="screen">
+    <h2 id="net-title">局域网对战</h2>
+    <div class="row" id="net-choice">
+      <button class="btn" id="btn-host">创建房间</button>
+      <button class="btn ghost" id="btn-join-open">加入房间</button>
+    </div>
+    <div class="netbox" id="net-host" style="display:none">
+      <div class="sub">对手在同一 Wi-Fi 下用浏览器打开：</div>
+      <div class="ip" id="host-ip"></div>
+      <div class="sub">并输入房间号：</div>
+      <div class="room" id="host-room"></div>
+      <div class="sub" id="host-wait">等待对手加入…</div>
+    </div>
+    <div class="netbox" id="net-join" style="display:none">
+      <div class="sub">输入主机房间号</div>
+      <input type="text" id="join-room" maxlength="4" placeholder="ABCD">
+      <button class="btn" id="btn-join">加入对战</button>
+      <div class="sub" id="join-msg"></div>
+    </div>
+    <button class="btn ghost small" id="btn-net-back">返回</button>
+  </div>
+
+  <div id="touch">
+    <div id="t-joy"><div id="t-joy-knob"></div></div>
+    <div class="tbtn" id="t-light">拳</div><div class="tbtn def" id="t-block" aria-label="防御"></div><div class="tbtn" id="t-special">必</div><div class="tbtn" id="t-super">超</div>
+  </div>
+  <div id="hint"></div>
+  <div id="endbar">
+    <button class="btn" id="btn-rematch">再战一局</button>
+    <button class="btn ghost" id="btn-home">回标题</button>
+  </div>
+  <div id="code-modal">
+    <div class="codebox">
+      <div class="sub">输入兑换码</div>
+      <input type="text" id="code-input" maxlength="12" placeholder="ZHH666">
+      <div class="row">
+        <button class="btn" id="btn-code-ok">兑换</button>
+        <button class="btn ghost small" id="btn-code-close">关闭</button>
+      </div>
+      <div class="sub" id="code-msg"></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/client.js"></script>
+</body>
+</html>
